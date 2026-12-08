@@ -3,6 +3,7 @@ const cors = require('cors');
 const dotenv = require('dotenv');
 const connectDB = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
+const foodRoutes = require('./routes/foodRoutes');
 
 // Load environment variables
 dotenv.config();
@@ -33,11 +34,13 @@ app.get('/api/health', (req, res) => {
 // Phase 1: Authentication routes
 app.use('/api/auth', authRoutes);
 
+// Phase 2: Surplus food listings (Donor)
+app.use('/api/food', foodRoutes);
+
 // ============================================================================
-// Teammate Route Placeholders (Phases 2 - 4)
+// Teammate Route Placeholders (Phases 3 - 4)
 // Uncomment and mount each feature router as teammates implement them:
 // ============================================================================
-// app.use('/api/food', require('./routes/foodRoutes'));     // Phase 2: Surplus food listings (Donor)
 // app.use('/api/claims', require('./routes/claimRoutes'));  // Phase 3: Food claims & volunteer pickups
 // app.use('/api/stats', require('./routes/statsRoutes'));   // Phase 4: Platform impact & admin analytics
 
