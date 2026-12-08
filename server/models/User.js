@@ -45,16 +45,20 @@ const userSchema = new mongoose.Schema(
     },
     isVerified: {
       type: Boolean,
-      default: function () {
-        // NGOs require verification; donors, volunteers, and admins are verified by default
-        return this.role !== 'ngo';
-      },
+      default: true,
     },
   },
   {
     timestamps: true,
   }
 );
+
+// Automatically mark new NGO accounts as unverified until admin approval
+userSchema.pre('save', function () {
+  if (this.isNew && this.role === 'ngo') {
+    this.isVerified = false;
+  }
+});
 
 // Hash password before saving if it has been created or modified
 userSchema.pre('save', async function () {
@@ -65,11 +69,11 @@ userSchema.pre('save', async function () {
 
 /**
  * Compare a plaintext password candidate against the stored hashed password.
- * @param {string} candidatePassword
+ * @param {string} enteredPassword
  * @returns {Promise<boolean>}
  */
-userSchema.methods.matchPassword = async function (candidatePassword) {
-  return bcrypt.compare(candidatePassword, this.password);
+userSchema.methods.matchPassword = async function (enteredPassword) {
+  return bcrypt.compare(enteredPassword, this.password);
 };
 
 module.exports = mongoose.model('User', userSchema);

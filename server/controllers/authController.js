@@ -15,19 +15,15 @@ const generateToken = (id) => {
 };
 
 /**
- * Strip sensitive fields before sending a user object in API responses.
+ * Format user fields returned in auth responses.
  */
-const sanitizeUser = (user) => ({
+const formatAuthUser = (user) => ({
   _id: user._id,
   name: user.name,
   email: user.email,
   role: user.role,
   organizationName: user.organizationName,
-  phone: user.phone,
-  address: user.address,
   isVerified: user.isVerified,
-  createdAt: user.createdAt,
-  updatedAt: user.updatedAt,
 });
 
 /**
@@ -48,6 +44,12 @@ const register = async (req, res) => {
     }
 
     const normalizedRole = String(role).toLowerCase();
+    if (normalizedRole === 'admin') {
+      return res.status(403).json({
+        message: 'Self-registration as admin is not permitted',
+      });
+    }
+
     if (!PUBLIC_REGISTER_ROLES.includes(normalizedRole)) {
       return res.status(400).json({
         message: 'Invalid role. Allowed registration roles: donor, ngo, volunteer',
@@ -57,7 +59,7 @@ const register = async (req, res) => {
     const normalizedEmail = String(email).toLowerCase().trim();
     const existingUser = await User.findOne({ email: normalizedEmail });
     if (existingUser) {
-      return res.status(409).json({ message: 'An account with this email already exists' });
+      return res.status(400).json({ message: 'An account with this email already exists' });
     }
 
     const user = await User.create({
@@ -68,13 +70,12 @@ const register = async (req, res) => {
       organizationName: organizationName ? String(organizationName).trim() : '',
       phone: phone ? String(phone).trim() : '',
       address: address ? String(address).trim() : '',
-      isVerified: normalizedRole !== 'ngo',
     });
 
     const token = generateToken(user._id);
     return res.status(201).json({
+      user: formatAuthUser(user),
       token,
-      user: sanitizeUser(user),
     });
   } catch (error) {
     console.error('[Auth] Register error:', error.message);
@@ -104,8 +105,8 @@ const login = async (req, res) => {
 
     const token = generateToken(user._id);
     return res.status(200).json({
+      user: formatAuthUser(user),
       token,
-      user: sanitizeUser(user),
     });
   } catch (error) {
     console.error('[Auth] Login error:', error.message);
@@ -120,7 +121,7 @@ const login = async (req, res) => {
  */
 const getMe = async (req, res) => {
   return res.status(200).json({
-    user: sanitizeUser(req.user),
+    user: req.user,
   });
 };
 
